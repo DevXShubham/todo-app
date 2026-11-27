@@ -31,10 +31,10 @@ func MakeCreateTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	}
 }
 
-func MakeGetTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
+func MakeGetOneTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
 		req := request.(GetTaskRequest)
-		task, err := svc.GetTask(req.ID)
+		task, err := svc.GetOneTask(req.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -42,9 +42,9 @@ func MakeGetTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	}
 }
 
-func MakeGetAllTasksEndpoint(svc service.TaskService) endpoint.Endpoint {
+func MakeGetManyTasksEndpoint(svc service.TaskService) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
-		tasks, err := svc.GetAllTasks()
+		tasks, err := svc.GetManyTasks()
 		if err != nil {
 			return nil, err
 		}
@@ -71,5 +71,23 @@ func MakeDeleteTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 			return nil, err
 		}
 		return nil, nil
+	}
+}
+
+type Endpoints struct {
+	CreateTaskEndpoint   endpoint.Endpoint
+	GetOneTaskEndpoint   endpoint.Endpoint
+	GetManyTasksEndpoint endpoint.Endpoint
+	UpdateTaskEndpoint   endpoint.Endpoint
+	DeleteTaskEndpoint   endpoint.Endpoint
+}
+
+func MakeServerEndpoints(s service.TaskService) Endpoints {
+	return Endpoints{
+		CreateTaskEndpoint:   MakeCreateTaskEndpoint(s),
+		GetOneTaskEndpoint:   MakeGetOneTaskEndpoint(s),
+		GetManyTasksEndpoint: MakeGetManyTasksEndpoint(s),
+		UpdateTaskEndpoint:   MakeUpdateTaskEndpoint(s),
+		DeleteTaskEndpoint:   MakeDeleteTaskEndpoint(s),
 	}
 }

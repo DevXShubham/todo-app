@@ -7,8 +7,8 @@ import (
 
 type TaskRepository interface {
 	Create(task model.Task) (model.Task, error)
-	GetByID(id string) (model.Task, error)
-	GetAll() ([]model.Task, error)
+	GetOne(id string) (model.Task, error)
+	GetMany() ([]model.Task, error)
 	Update(task model.Task) (model.Task, error)
 	Delete(id string) error
 }
@@ -28,7 +28,7 @@ func (r *taskRepository) Create(task model.Task) (model.Task, error) {
 	return task, nil
 }
 
-func (r *taskRepository) GetByID(id string) (model.Task, error) {
+func (r *taskRepository) GetOne(id string) (model.Task, error) {
 	task, exists := r.tasks[id]
 	if !exists {
 		return model.Task{}, fmt.Errorf("task not found")
@@ -36,7 +36,7 @@ func (r *taskRepository) GetByID(id string) (model.Task, error) {
 	return task, nil
 }
 
-func (r *taskRepository) GetAll() ([]model.Task, error) {
+func (r *taskRepository) GetMany() ([]model.Task, error) {
 	tasks := make([]model.Task, 0, len(r.tasks))
 	for _, task := range r.tasks {
 		tasks = append(tasks, task)

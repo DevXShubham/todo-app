@@ -9,8 +9,8 @@ import (
 
 type TaskService interface {
 	CreateTask(title, description, status string) (model.Task, error)
-	GetTask(id string) (model.Task, error)
-	GetAllTasks() ([]model.Task, error)
+	GetOneTask(id string) (model.Task, error)
+	GetManyTasks() ([]model.Task, error)
 	UpdateTask(task model.Task) (model.Task, error)
 	DeleteTask(id string) error
 }
@@ -35,12 +35,12 @@ func (s *taskService) CreateTask(title, description, status string) (model.Task,
 	return s.repo.Create(task)
 }
 
-func (s *taskService) GetTask(id string) (model.Task, error) {
-	return s.repo.GetByID(id)
+func (s *taskService) GetOneTask(id string) (model.Task, error) {
+	return s.repo.GetOne(id)
 }
 
-func (s *taskService) GetAllTasks() ([]model.Task, error) {
-	return s.repo.GetAll()
+func (s *taskService) GetManyTasks() ([]model.Task, error) {
+	return s.repo.GetMany()
 }
 
 func (s *taskService) UpdateTask(task model.Task) (model.Task, error) {
