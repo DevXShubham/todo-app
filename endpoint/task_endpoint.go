@@ -3,7 +3,6 @@ package endpoint
 import (
 	"context"
 	"todo-app/model"
-
 	"todo-app/service"
 
 	"github.com/go-kit/kit/endpoint"

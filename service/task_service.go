@@ -19,7 +19,7 @@ type taskService struct {
 	repo repository.TaskRepository
 }
 
-func (s *taskService) NewTaskService(repo repository.TaskRepository) TaskService {
+func NewTaskService(repo repository.TaskRepository) TaskService {
 	return &taskService{
 		repo: repo,
 	}
