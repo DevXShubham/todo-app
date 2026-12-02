@@ -36,7 +36,7 @@ func DecodeCreateTaskRequest(_ context.Context, r *http.Request) (interface{}, e
 }
 
 func DecodeGetTaskRequest(_ context.Context, r *http.Request) (interface{}, error) {
-	return endpoint.GetTaskRequest{ID: r.PathValue("id")}, nil
+	return endpoint.GetTaskRequest{ID: mux.Vars(r)["id"]}, nil
 }
 
 func DecodeUpdateTaskRequest(_ context.Context, r *http.Request) (interface{}, error) {
@@ -45,7 +45,7 @@ func DecodeUpdateTaskRequest(_ context.Context, r *http.Request) (interface{}, e
 		return nil, fmt.Errorf("%w: failed to decode request body: %v", ErrInvalidRequest, err)
 	}
 
-	id := r.PathValue("id")
+	id := mux.Vars(r)["id"]
 	if task.ID != "" && task.ID != id {
 		return nil, fmt.Errorf("%w: URL ID does not match request ID", ErrInvalidRequest)
 	}
