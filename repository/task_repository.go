@@ -1,9 +1,11 @@
 package repository
 
 import (
-	"fmt"
+	"errors"
 	"todo-app/model"
 )
+
+var ErrTaskNotFound = errors.New("task not found")
 
 type TaskRepository interface {
 	Create(task model.Task) (model.Task, error)
@@ -31,7 +33,7 @@ func (r *taskRepository) Create(task model.Task) (model.Task, error) {
 func (r *taskRepository) GetOne(id string) (model.Task, error) {
 	task, exists := r.tasks[id]
 	if !exists {
-		return model.Task{}, fmt.Errorf("task not found")
+		return model.Task{}, ErrTaskNotFound
 	}
 	return task, nil
 }
@@ -47,13 +49,16 @@ func (r *taskRepository) GetMany() ([]model.Task, error) {
 func (r *taskRepository) Update(task model.Task) (model.Task, error) {
 	_, exists := r.tasks[task.ID]
 	if !exists {
-		return model.Task{}, fmt.Errorf("task not found")
+		return model.Task{}, ErrTaskNotFound
 	}
 	r.tasks[task.ID] = task
 	return task, nil
 }
 
 func (r *taskRepository) Delete(id string) error {
+	if _, exists := r.tasks[id]; !exists {
+		return ErrTaskNotFound
+	}
 	delete(r.tasks, id)
 	return nil
 }
