@@ -64,10 +64,12 @@ func EncodeResponse(_ context.Context, w http.ResponseWriter, response interface
 
 func EncodeCreateTaskResponse(_ context.Context, w http.ResponseWriter, response interface{}) error {
 	resp := response.(CreateTaskResponse)
+
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		return fmt.Errorf("failed to encode response: %w", err)
 	}
+
 	return nil
 }
 
@@ -84,6 +86,7 @@ func EncodeNoContentResponse(_ context.Context, w http.ResponseWriter, _ interfa
 
 func EncodeError(_ context.Context, err error, w http.ResponseWriter) {
 	status := http.StatusInternalServerError
+
 	if errors.Is(err, ErrInvalidRequest) {
 		status = http.StatusBadRequest
 	} else if errors.Is(err, repository.ErrTaskNotFound) {
@@ -92,7 +95,8 @@ func EncodeError(_ context.Context, err error, w http.ResponseWriter) {
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+
+	json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 }
 
 func MakeHttpHandler(svc service.TaskService, logger log.Logger) http.Handler {
