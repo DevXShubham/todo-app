@@ -60,6 +60,38 @@ func MakeGetManyTasksEndpoint(svc service.TaskService) endpoint.Endpoint {
 	}
 }
 
+func MakeGetArchivedTasksEndpoint(svc service.TaskService) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (interface{}, error) {
+		tasks, err := svc.GetArchivedTasks()
+		if err != nil {
+			return nil, err
+		}
+		return tasks, nil
+	}
+}
+
+func MakeArchiveTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (interface{}, error) {
+		req := request.(GetTaskRequest)
+		task, err := svc.ArchiveTask(req.ID)
+		if err != nil {
+			return nil, err
+		}
+		return task, nil
+	}
+}
+
+func MakeRestoreTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (interface{}, error) {
+		req := request.(GetTaskRequest)
+		task, err := svc.RestoreTask(req.ID)
+		if err != nil {
+			return nil, err
+		}
+		return task, nil
+	}
+}
+
 func MakeUpdateTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
 		req := request.(model.Task)
@@ -105,9 +137,12 @@ func MakeBulkDeleteTasksEndpoint(svc service.TaskService) endpoint.Endpoint {
 }
 
 type Endpoints struct {
-	CreateTaskEndpoint   endpoint.Endpoint
-	GetOneTaskEndpoint   endpoint.Endpoint
-	GetManyTasksEndpoint endpoint.Endpoint
+	CreateTaskEndpoint       endpoint.Endpoint
+	GetOneTaskEndpoint       endpoint.Endpoint
+	GetManyTasksEndpoint     endpoint.Endpoint
+	GetArchivedTasksEndpoint endpoint.Endpoint
+	ArchiveTaskEndpoint      endpoint.Endpoint
+	RestoreTaskEndpoint      endpoint.Endpoint
 	UpdateTaskEndpoint       endpoint.Endpoint
 	UpdateTaskStatusEndpoint endpoint.Endpoint
 	DeleteTaskEndpoint       endpoint.Endpoint
@@ -116,9 +151,12 @@ type Endpoints struct {
 
 func MakeServerEndpoints(s service.TaskService) Endpoints {
 	return Endpoints{
-		CreateTaskEndpoint:   MakeCreateTaskEndpoint(s),
-		GetOneTaskEndpoint:   MakeGetOneTaskEndpoint(s),
-		GetManyTasksEndpoint: MakeGetManyTasksEndpoint(s),
+		CreateTaskEndpoint:       MakeCreateTaskEndpoint(s),
+		GetOneTaskEndpoint:       MakeGetOneTaskEndpoint(s),
+		GetManyTasksEndpoint:     MakeGetManyTasksEndpoint(s),
+		GetArchivedTasksEndpoint: MakeGetArchivedTasksEndpoint(s),
+		ArchiveTaskEndpoint:      MakeArchiveTaskEndpoint(s),
+		RestoreTaskEndpoint:      MakeRestoreTaskEndpoint(s),
 		UpdateTaskEndpoint:       MakeUpdateTaskEndpoint(s),
 		UpdateTaskStatusEndpoint: MakeUpdateTaskStatusEndpoint(s),
 		DeleteTaskEndpoint:       MakeDeleteTaskEndpoint(s),

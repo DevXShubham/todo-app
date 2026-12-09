@@ -129,6 +129,10 @@ func MakeHttpHandler(svc service.TaskService, logger log.Logger) http.Handler {
 		e.GetManyTasksEndpoint, DecodeListTasksRequest, EncodeResponse, options...,
 	))
 
+	r.Methods("GET").Path("/todos/archived").Handler(httptransport.NewServer(
+		e.GetArchivedTasksEndpoint, DecodeListTasksRequest, EncodeResponse, options...,
+	))
+
 	r.Methods("GET").Path("/todos/{id}").Handler(httptransport.NewServer(
 		e.GetOneTaskEndpoint, DecodeGetTaskRequest, EncodeResponse, options...,
 	))
@@ -139,6 +143,14 @@ func MakeHttpHandler(svc service.TaskService, logger log.Logger) http.Handler {
 
 	r.Methods("PATCH").Path("/todos/{id}/status").Handler(httptransport.NewServer(
 		e.UpdateTaskStatusEndpoint, DecodeUpdateTaskStatusRequest, EncodeResponse, options...,
+	))
+
+	r.Methods("PATCH").Path("/todos/{id}/archive").Handler(httptransport.NewServer(
+		e.ArchiveTaskEndpoint, DecodeGetTaskRequest, EncodeResponse, options...,
+	))
+
+	r.Methods("PATCH").Path("/todos/{id}/restore").Handler(httptransport.NewServer(
+		e.RestoreTaskEndpoint, DecodeGetTaskRequest, EncodeResponse, options...,
 	))
 
 	r.Methods("DELETE").Path("/todos/{id}").Handler(httptransport.NewServer(

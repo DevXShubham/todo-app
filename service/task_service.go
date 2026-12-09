@@ -32,6 +32,9 @@ type TaskService interface {
 	CreateTask(title, description, status string) (model.Task, error)
 	GetOneTask(id string) (model.Task, error)
 	GetManyTasks() ([]model.Task, error)
+	GetArchivedTasks() ([]model.Task, error)
+	ArchiveTask(id string) (model.Task, error)
+	RestoreTask(id string) (model.Task, error)
 	UpdateTask(task model.Task) (model.Task, error)
 	UpdateTaskStatus(id, status string) (model.Task, error)
 	DeleteTask(id string) error
@@ -67,7 +70,43 @@ func (s *taskService) GetOneTask(id string) (model.Task, error) {
 }
 
 func (s *taskService) GetManyTasks() ([]model.Task, error) {
-	return s.repo.GetMany()
+	return s.listTasks(false)
+}
+
+func (s *taskService) GetArchivedTasks() ([]model.Task, error) {
+	return s.listTasks(true)
+}
+
+func (s *taskService) listTasks(archived bool) ([]model.Task, error) {
+	all, err := s.repo.GetMany()
+	if err != nil {
+		return nil, err
+	}
+	tasks := make([]model.Task, 0, len(all))
+	for _, task := range all {
+		if task.IsArchived == archived {
+			tasks = append(tasks, task)
+		}
+	}
+	return tasks, nil
+}
+
+func (s *taskService) ArchiveTask(id string) (model.Task, error) {
+	return s.setArchived(id, true)
+}
+
+func (s *taskService) RestoreTask(id string) (model.Task, error) {
+	return s.setArchived(id, false)
+}
+
+func (s *taskService) setArchived(id string, archived bool) (model.Task, error) {
+	task, err := s.repo.GetOne(id)
+	if err != nil {
+		return model.Task{}, err
+	}
+	task.IsArchived = archived
+	task.UpdatedAt = time.Now().UTC()
+	return s.repo.Update(task)
 }
 
 func (s *taskService) UpdateTask(task model.Task) (model.Task, error) {
@@ -108,6 +147,7 @@ func (s *taskService) DeleteTasks(ids []string) (BulkDeleteResult, error) {
 		seen[id] = true
 		unique = append(unique, id)
 	}
+
 	if len(unique) == 0 || len(unique) > MaxBulkDeleteIDs {
 		return BulkDeleteResult{}, ErrInvalidBulkDeleteIDs
 	}
