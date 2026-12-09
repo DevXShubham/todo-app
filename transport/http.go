@@ -58,6 +58,14 @@ func DecodeUpdateTaskStatusRequest(_ context.Context, r *http.Request) (interfac
 	return req, nil
 }
 
+func DecodeBulkDeleteTasksRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req endpoint.BulkDeleteTasksRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return nil, fmt.Errorf("%w: failed to decode request body: %v", ErrInvalidRequest, err)
+	}
+	return req, nil
+}
+
 func DecodeListTasksRequest(_ context.Context, _ *http.Request) (interface{}, error) {
 	return nil, nil
 }
@@ -86,7 +94,7 @@ func EncodeError(_ context.Context, err error, w http.ResponseWriter) {
 	case errors.Is(err, ErrInvalidRequest):
 		status = http.StatusBadRequest
 		body = api.Error{Code: api.INVALIDREQUEST, Message: err.Error()}
-	case errors.Is(err, service.ErrInvalidStatus):
+	case errors.Is(err, service.ErrInvalidStatus), errors.Is(err, service.ErrInvalidBulkDeleteIDs):
 		status = http.StatusBadRequest
 		body = api.Error{Code: api.INVALIDREQUEST, Message: err.Error()}
 	case errors.Is(err, repository.ErrTaskNotFound):
@@ -111,6 +119,10 @@ func MakeHttpHandler(svc service.TaskService, logger log.Logger) http.Handler {
 
 	r.Methods("POST").Path("/todos").Handler(httptransport.NewServer(
 		e.CreateTaskEndpoint, DecodeCreateTaskRequest, EncodeCreatedTaskResponse, options...,
+	))
+
+	r.Methods("POST").Path("/todos/bulk-delete").Handler(httptransport.NewServer(
+		e.BulkDeleteTasksEndpoint, DecodeBulkDeleteTasksRequest, EncodeResponse, options...,
 	))
 
 	r.Methods("GET").Path("/todos").Handler(httptransport.NewServer(

@@ -23,6 +23,10 @@ type UpdateTaskStatusRequest struct {
 	Status string `json:"status"`
 }
 
+type BulkDeleteTasksRequest struct {
+	IDs []string `json:"ids"`
+}
+
 func MakeCreateTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
 		req := request.(CreateTaskRequest)
@@ -89,6 +93,17 @@ func MakeDeleteTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	}
 }
 
+func MakeBulkDeleteTasksEndpoint(svc service.TaskService) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (interface{}, error) {
+		req := request.(BulkDeleteTasksRequest)
+		result, err := svc.DeleteTasks(req.IDs)
+		if err != nil {
+			return nil, err
+		}
+		return result, nil
+	}
+}
+
 type Endpoints struct {
 	CreateTaskEndpoint   endpoint.Endpoint
 	GetOneTaskEndpoint   endpoint.Endpoint
@@ -96,6 +111,7 @@ type Endpoints struct {
 	UpdateTaskEndpoint       endpoint.Endpoint
 	UpdateTaskStatusEndpoint endpoint.Endpoint
 	DeleteTaskEndpoint       endpoint.Endpoint
+	BulkDeleteTasksEndpoint  endpoint.Endpoint
 }
 
 func MakeServerEndpoints(s service.TaskService) Endpoints {
@@ -106,5 +122,6 @@ func MakeServerEndpoints(s service.TaskService) Endpoints {
 		UpdateTaskEndpoint:       MakeUpdateTaskEndpoint(s),
 		UpdateTaskStatusEndpoint: MakeUpdateTaskStatusEndpoint(s),
 		DeleteTaskEndpoint:       MakeDeleteTaskEndpoint(s),
+		BulkDeleteTasksEndpoint:  MakeBulkDeleteTasksEndpoint(s),
 	}
 }

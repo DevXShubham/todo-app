@@ -162,11 +162,22 @@ func (e ListArchivedTodosParamsOrder) Valid() bool {
 	}
 }
 
+// BulkDeleteRequest defines model for BulkDeleteRequest.
+type BulkDeleteRequest struct {
+	// Ids IDs of the TODOs to delete. Duplicates are ignored.
+	Ids []openapi_types.UUID `json:"ids"`
+}
+
 // BulkDeleteResult defines model for BulkDeleteResult.
 type BulkDeleteResult struct {
-	// DeletedCount Number of completed TODOs deleted.
-	DeletedCount int    `json:"deleted_count"`
-	Message      string `json:"message"`
+	// DeletedCount Number of TODOs deleted.
+	DeletedCount int `json:"deleted_count"`
+
+	// DeletedIds IDs of the TODOs that were deleted.
+	DeletedIds []openapi_types.UUID `json:"deleted_ids"`
+
+	// NotFoundIds Requested IDs that did not match an existing TODO.
+	NotFoundIds []openapi_types.UUID `json:"not_found_ids"`
 }
 
 // CreateTodo Current service fields are strings and are not validated. Omitted fields are treated as empty strings.
@@ -333,8 +344,8 @@ type ListArchivedTodosParamsSortBy string
 // ListArchivedTodosParamsOrder defines parameters for ListArchivedTodos.
 type ListArchivedTodosParamsOrder string
 
-// DeleteCompletedTodosParams defines parameters for DeleteCompletedTodos.
-type DeleteCompletedTodosParams struct {
+// BulkDeleteTodosParams defines parameters for BulkDeleteTodos.
+type BulkDeleteTodosParams struct {
 	// XUserId Planned audit actor ID supplied by the client. This header does not authenticate or authorize the user.
 	XUserId XUserId `json:"X-User-Id"`
 }
@@ -372,6 +383,9 @@ type UpdateTodoStatusParams struct {
 // CreateTodoJSONRequestBody defines body for CreateTodo for application/json ContentType.
 type CreateTodoJSONRequestBody = CreateTodo
 
+// BulkDeleteTodosJSONRequestBody defines body for BulkDeleteTodos for application/json ContentType.
+type BulkDeleteTodosJSONRequestBody = BulkDeleteRequest
+
 // UpdateTodoJSONRequestBody defines body for UpdateTodo for application/json ContentType.
 type UpdateTodoJSONRequestBody = UpdateTodo
 
@@ -392,9 +406,9 @@ type ServerInterface interface {
 	// ListArchivedTodos Retrieve archived TODOs
 	// (GET /todos/archived)
 	ListArchivedTodos(w http.ResponseWriter, r *http.Request, params ListArchivedTodosParams)
-	// DeleteCompletedTodos Delete all completed TODOs
-	// (DELETE /todos/completed)
-	DeleteCompletedTodos(w http.ResponseWriter, r *http.Request, params DeleteCompletedTodosParams)
+	// BulkDeleteTodos Delete multiple TODOs
+	// (POST /todos/bulk-delete)
+	BulkDeleteTodos(w http.ResponseWriter, r *http.Request, params BulkDeleteTodosParams)
 	// DeleteTodo Delete a TODO
 	// (DELETE /todos/{id})
 	DeleteTodo(w http.ResponseWriter, r *http.Request, id TodoId, params DeleteTodoParams)
@@ -622,14 +636,14 @@ func (siw *ServerInterfaceWrapper) ListArchivedTodos(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
-// DeleteCompletedTodos operation middleware
-func (siw *ServerInterfaceWrapper) DeleteCompletedTodos(w http.ResponseWriter, r *http.Request) {
+// BulkDeleteTodos operation middleware
+func (siw *ServerInterfaceWrapper) BulkDeleteTodos(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params DeleteCompletedTodosParams
+	var params BulkDeleteTodosParams
 
 	headers := r.Header
 
@@ -657,7 +671,7 @@ func (siw *ServerInterfaceWrapper) DeleteCompletedTodos(w http.ResponseWriter, r
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DeleteCompletedTodos(w, r, params)
+		siw.Handler.BulkDeleteTodos(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1151,7 +1165,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/todos", wrapper.ListTodos)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/todos", wrapper.CreateTodo)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/todos/completed", wrapper.DeleteCompletedTodos)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/todos/bulk-delete", wrapper.BulkDeleteTodos)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/todos/archived", wrapper.ListArchivedTodos)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/todos/{id}", wrapper.DeleteTodo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/todos/{id}", wrapper.GetTodo)

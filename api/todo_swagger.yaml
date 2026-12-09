@@ -83,16 +83,25 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /todos/completed:
-    delete:
+  /todos/bulk-delete:
+    post:
       tags: [TODOs]
-      summary: Delete all completed TODOs
+      summary: Delete multiple TODOs
       description: >
-        Permanently deletes completed TODOs only. Pending TODOs remain.
-        Audit history of deleted TODOs is retained.
-      operationId: deleteCompletedTodos
+        Planned operation. Permanently deletes the TODOs whose IDs are listed.
+        Duplicate IDs are ignored. IDs that do not exist do not fail the
+        request; they are returned in not_found_ids. Audit history of deleted
+        TODOs is retained. POST is used because DELETE request bodies are not
+        reliably supported by clients and proxies.
+      operationId: bulkDeleteTodos
       parameters:
         - $ref: '#/components/parameters/XUserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkDeleteRequest'
       responses:
         '200':
           description: Bulk deletion completed
@@ -533,16 +542,40 @@ components:
           minimum: 0
           description: Total matching TODOs across all pages.
 
+    BulkDeleteRequest:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: IDs of the TODOs to delete. Duplicates are ignored.
+          items:
+            type: string
+            format: uuid
+
     BulkDeleteResult:
       type: object
-      required: [deleted_count, message]
+      required: [deleted_count, deleted_ids, not_found_ids]
       properties:
         deleted_count:
           type: integer
           minimum: 0
-          description: Number of completed TODOs deleted.
-        message:
-          type: string
+          description: Number of TODOs deleted.
+        deleted_ids:
+          type: array
+          description: IDs of the TODOs that were deleted.
+          items:
+            type: string
+            format: uuid
+        not_found_ids:
+          type: array
+          description: Requested IDs that did not match an existing TODO.
+          items:
+            type: string
+            format: uuid
 
     CreateUser:
       type: object

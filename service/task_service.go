@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"time"
 	"todo-app/model"
 	"todo-app/repository"
@@ -14,7 +15,18 @@ const (
 	StatusPending   = "pending"
 )
 
-var ErrInvalidStatus = errors.New("status must be one of: completed, pending")
+const MaxBulkDeleteIDs = 100
+
+var (
+	ErrInvalidStatus        = errors.New("status must be one of: completed, pending")
+	ErrInvalidBulkDeleteIDs = fmt.Errorf("ids must contain between 1 and %d IDs", MaxBulkDeleteIDs)
+)
+
+type BulkDeleteResult struct {
+	DeletedCount int      `json:"deleted_count"`
+	DeletedIDs   []string `json:"deleted_ids"`
+	NotFoundIDs  []string `json:"not_found_ids"`
+}
 
 type TaskService interface {
 	CreateTask(title, description, status string) (model.Task, error)
@@ -23,6 +35,7 @@ type TaskService interface {
 	UpdateTask(task model.Task) (model.Task, error)
 	UpdateTaskStatus(id, status string) (model.Task, error)
 	DeleteTask(id string) error
+	DeleteTasks(ids []string) (BulkDeleteResult, error)
 }
 
 type taskService struct {
@@ -83,4 +96,29 @@ func (s *taskService) UpdateTaskStatus(id, status string) (model.Task, error) {
 
 func (s *taskService) DeleteTask(id string) error {
 	return s.repo.Delete(id)
+}
+
+func (s *taskService) DeleteTasks(ids []string) (BulkDeleteResult, error) {
+	unique := make([]string, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		unique = append(unique, id)
+	}
+	if len(unique) == 0 || len(unique) > MaxBulkDeleteIDs {
+		return BulkDeleteResult{}, ErrInvalidBulkDeleteIDs
+	}
+
+	deleted, notFound, err := s.repo.DeleteMany(unique)
+	if err != nil {
+		return BulkDeleteResult{}, err
+	}
+	return BulkDeleteResult{
+		DeletedCount: len(deleted),
+		DeletedIDs:   deleted,
+		NotFoundIDs:  notFound,
+	}, nil
 }

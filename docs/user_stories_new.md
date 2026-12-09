@@ -88,18 +88,25 @@ my progress.
 The current service has a free-form string status and no dedicated status
 operation.
 
-## US-07: Delete all completed TODOs
+## US-07: Delete multiple TODOs
 
-As a user, I want to delete all completed TODO tasks so that I can clean up my
-task list while keeping unfinished tasks.
+As a user, I want to delete several TODO tasks in one operation so that I can
+clean up my task list without deleting tasks one at a time.
 
 ### Planned acceptance criteria
 
-1. A user can delete all completed TODOs in one operation.
-2. Only completed TODOs are deleted; pending TODOs remain.
-3. If there are no completed TODOs, the operation succeeds with a count of
-   zero.
-4. The system reports the number of deleted tasks.
+1. A user can delete multiple TODOs in one operation by submitting a list of
+   task IDs.
+2. The list must contain between 1 and 100 IDs; an empty or oversized list is
+   rejected.
+3. Duplicate IDs are treated as a single ID.
+4. Every listed task that exists is deleted and no longer appears in the task
+   list; tasks not in the list remain.
+5. IDs that do not exist do not fail the operation; they are reported back to
+   the user as not found.
+6. The system reports the number of deleted tasks, the deleted IDs, and the
+   IDs that were not found.
+7. Audit history is retained for each deleted task, as in US-05.
 
 ## US-08: Sort TODO tasks
 

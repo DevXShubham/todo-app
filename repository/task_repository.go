@@ -14,6 +14,7 @@ type TaskRepository interface {
 	GetMany() ([]model.Task, error)
 	Update(task model.Task) (model.Task, error)
 	Delete(id string) error
+	DeleteMany(ids []string) (deleted []string, notFound []string, err error)
 }
 
 type taskRepository struct {
@@ -78,4 +79,21 @@ func (r *taskRepository) Delete(id string) error {
 	}
 	delete(r.tasks, id)
 	return nil
+}
+
+func (r *taskRepository) DeleteMany(ids []string) ([]string, []string, error) {
+	r.mtx.Lock()
+	defer r.mtx.Unlock()
+
+	deleted := make([]string, 0, len(ids))
+	notFound := make([]string, 0)
+	for _, id := range ids {
+		if _, exists := r.tasks[id]; !exists {
+			notFound = append(notFound, id)
+			continue
+		}
+		delete(r.tasks, id)
+		deleted = append(deleted, id)
+	}
+	return deleted, notFound, nil
 }
