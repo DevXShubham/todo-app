@@ -50,15 +50,16 @@ As a user, I want to retrieve a task by its ID so that I can see its details.
 
 ## US-04: Update a TODO task
 
-As a user, I want to update a task so that I can change its title, description,
-or status.
+As a user, I want to update a task so that I can change its title or
+description.
 
 ### Acceptance criteria
 
 1. A user can update an existing task by submitting its ID and task fields.
 2. The ID must identify an existing task and remains unchanged.
-3. Submitted title, description, and status replace the stored values.
-   Omitted string fields are treated as empty strings.
+3. Submitted title and description replace the stored values. Omitted string
+   fields are treated as empty strings. Status, archive state, and creation
+   time are left unchanged; status is changed through US-06.
 4. If the ID is not present, the service returns an error.
 5. The service does not validate field values.
 

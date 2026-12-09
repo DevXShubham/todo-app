@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"todo-app/api"
 	"todo-app/endpoint"
 	"todo-app/model"
 	"todo-app/repository"
@@ -19,11 +20,6 @@ import (
 )
 
 type CreateTaskRequest = endpoint.CreateTaskRequest
-
-type CreateTaskResponse struct {
-	Task interface{} `json:"task"`
-	Err  string      `json:"error,omitempty"`
-}
 
 var ErrInvalidRequest = errors.New("invalid request")
 
@@ -53,6 +49,15 @@ func DecodeUpdateTaskRequest(_ context.Context, r *http.Request) (interface{}, e
 	return task, nil
 }
 
+func DecodeUpdateTaskStatusRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req endpoint.UpdateTaskStatusRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return nil, fmt.Errorf("%w: failed to decode request body: %v", ErrInvalidRequest, err)
+	}
+	req.ID = mux.Vars(r)["id"]
+	return req, nil
+}
+
 func DecodeListTasksRequest(_ context.Context, _ *http.Request) (interface{}, error) {
 	return nil, nil
 }
@@ -60,17 +65,6 @@ func DecodeListTasksRequest(_ context.Context, _ *http.Request) (interface{}, er
 func EncodeResponse(_ context.Context, w http.ResponseWriter, response interface{}) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	return json.NewEncoder(w).Encode(response)
-}
-
-func EncodeCreateTaskResponse(_ context.Context, w http.ResponseWriter, response interface{}) error {
-	resp := response.(CreateTaskResponse)
-
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(resp); err != nil {
-		return fmt.Errorf("failed to encode response: %w", err)
-	}
-
-	return nil
 }
 
 func EncodeCreatedTaskResponse(_ context.Context, w http.ResponseWriter, response interface{}) error {
@@ -86,17 +80,24 @@ func EncodeNoContentResponse(_ context.Context, w http.ResponseWriter, _ interfa
 
 func EncodeError(_ context.Context, err error, w http.ResponseWriter) {
 	status := http.StatusInternalServerError
+	body := api.Error{Code: api.INTERNALERROR, Message: "internal server error"}
 
-	if errors.Is(err, ErrInvalidRequest) {
+	switch {
+	case errors.Is(err, ErrInvalidRequest):
 		status = http.StatusBadRequest
-	} else if errors.Is(err, repository.ErrTaskNotFound) {
+		body = api.Error{Code: api.INVALIDREQUEST, Message: err.Error()}
+	case errors.Is(err, service.ErrInvalidStatus):
+		status = http.StatusBadRequest
+		body = api.Error{Code: api.INVALIDREQUEST, Message: err.Error()}
+	case errors.Is(err, repository.ErrTaskNotFound):
 		status = http.StatusNotFound
+		body = api.Error{Code: api.TODONOTFOUND, Message: "TODO with the specified ID was not found"}
 	}
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 
-	json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+	json.NewEncoder(w).Encode(body)
 }
 
 func MakeHttpHandler(svc service.TaskService, logger log.Logger) http.Handler {
@@ -122,6 +123,10 @@ func MakeHttpHandler(svc service.TaskService, logger log.Logger) http.Handler {
 
 	r.Methods("PATCH").Path("/todos/{id}").Handler(httptransport.NewServer(
 		e.UpdateTaskEndpoint, DecodeUpdateTaskRequest, EncodeResponse, options...,
+	))
+
+	r.Methods("PATCH").Path("/todos/{id}/status").Handler(httptransport.NewServer(
+		e.UpdateTaskStatusEndpoint, DecodeUpdateTaskStatusRequest, EncodeResponse, options...,
 	))
 
 	r.Methods("DELETE").Path("/todos/{id}").Handler(httptransport.NewServer(

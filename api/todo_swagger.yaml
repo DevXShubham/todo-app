@@ -157,7 +157,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-    put:
+    patch:
       tags: [TODOs]
       summary: Update a TODO
       description: >
@@ -461,8 +461,9 @@ components:
     UpdateTodo:
       type: object
       description: >
-        The ID must match the path ID. The current service replaces title,
-        description, and status; omitted fields are treated as empty strings.
+        The ID must match the path ID. The service replaces title and
+        description; omitted fields are treated as empty strings. Status is
+        changed only through PATCH /todos/{id}/status.
       required: [id]
       properties:
         id:
@@ -472,9 +473,6 @@ components:
           type: string
         description:
           type: string
-        status:
-          type: string
-          description: Current service accepts any string value.
 
     UpdateTodoStatus:
       type: object
@@ -614,6 +612,13 @@ components:
       properties:
         code:
           type: string
+          description: Machine-readable error code; clients should branch on this, not on message.
+          enum:
+            - INVALID_REQUEST
+            - TODO_NOT_FOUND
+            - USER_NOT_FOUND
+            - USER_EMAIL_EXISTS
+            - INTERNAL_ERROR
           example: TODO_NOT_FOUND
         message:
           type: string

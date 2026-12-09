@@ -1,0 +1,12 @@
+---
+description: Do not create or add Go tests unless the user explicitly asks for them
+alwaysApply: true
+---
+
+# No Go tests unless requested
+
+- Do not create new `*_test.go` files or add test functions (`TestXxx`, `BenchmarkXxx`, `FuzzXxx`, `ExampleXxx`) unless the user explicitly asks for tests in the current request.
+- This applies even when implementing new features, fixing bugs, or refactoring.
+- If existing tests break because of a requested change, you may update those tests so they compile and pass, but do not add new test cases.
+- It's fine to briefly suggest that tests could be added, but do not write them.
+- Running existing tests (`go test ./...`) to verify a change is allowed.

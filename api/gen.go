@@ -15,6 +15,33 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ErrorCode.
+const (
+	INTERNALERROR   ErrorCode = "INTERNAL_ERROR"
+	INVALIDREQUEST  ErrorCode = "INVALID_REQUEST"
+	TODONOTFOUND    ErrorCode = "TODO_NOT_FOUND"
+	USEREMAILEXISTS ErrorCode = "USER_EMAIL_EXISTS"
+	USERNOTFOUND    ErrorCode = "USER_NOT_FOUND"
+)
+
+// Valid indicates whether the value is a known member of the ErrorCode enum.
+func (e ErrorCode) Valid() bool {
+	switch e {
+	case INTERNALERROR:
+		return true
+	case INVALIDREQUEST:
+		return true
+	case TODONOTFOUND:
+		return true
+	case USEREMAILEXISTS:
+		return true
+	case USERNOTFOUND:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TodoAuditLogAction.
 const (
 	ARCHIVED      TodoAuditLogAction = "ARCHIVED"
@@ -159,12 +186,19 @@ type CreateUser struct {
 
 // Error defines model for Error.
 type Error struct {
-	// Code Example: TODO_NOT_FOUND
-	Code string `json:"code"`
+	// Code Machine-readable error code; clients should branch on this, not on message.
+	//
+	// Example: TODO_NOT_FOUND
+	Code ErrorCode `json:"code"`
 
 	// Message Example: TODO with the specified ID was not found
 	Message string `json:"message"`
 }
+
+// ErrorCode Machine-readable error code; clients should branch on this, not on message.
+//
+// Example: TODO_NOT_FOUND
+type ErrorCode string
 
 // Todo id, title, description, and status match the current Go task model. is_archived and timestamps are planned additions.
 type Todo struct {
@@ -210,14 +244,11 @@ type TodoList struct {
 	Total int `json:"total"`
 }
 
-// UpdateTodo The ID must match the path ID. The current service replaces title, description, and status; omitted fields are treated as empty strings.
+// UpdateTodo The ID must match the path ID. The service replaces title and description; omitted fields are treated as empty strings. Status is changed only through PATCH /todos/{id}/status.
 type UpdateTodo struct {
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
-
-	// Status Current service accepts any string value.
-	Status *string `json:"status,omitempty"`
-	Title  *string `json:"title,omitempty"`
+	Title       *string            `json:"title,omitempty"`
 }
 
 // UpdateTodoStatus defines model for UpdateTodoStatus.
@@ -371,7 +402,7 @@ type ServerInterface interface {
 	// (GET /todos/{id})
 	GetTodo(w http.ResponseWriter, r *http.Request, id TodoId)
 	// UpdateTodo Update a TODO
-	// (PUT /todos/{id})
+	// (PATCH /todos/{id})
 	UpdateTodo(w http.ResponseWriter, r *http.Request, id TodoId, params UpdateTodoParams)
 	// ArchiveTodo Archive a TODO
 	// (PATCH /todos/{id}/archive)
@@ -1124,7 +1155,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/todos/archived", wrapper.ListArchivedTodos)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/todos/{id}", wrapper.DeleteTodo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/todos/{id}", wrapper.GetTodo)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/todos/{id}", wrapper.UpdateTodo)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/todos/{id}", wrapper.UpdateTodo)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/todos/{id}/status", wrapper.UpdateTodoStatus)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/todos/{id}/archive", wrapper.ArchiveTodo)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/todos/{id}/restore", wrapper.RestoreTodo)

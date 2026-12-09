@@ -18,6 +18,11 @@ type GetTaskRequest struct {
 	ID string `json:"id"`
 }
 
+type UpdateTaskStatusRequest struct {
+	ID     string `json:"-"`
+	Status string `json:"status"`
+}
+
 func MakeCreateTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
 		req := request.(CreateTaskRequest)
@@ -62,6 +67,17 @@ func MakeUpdateTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	}
 }
 
+func MakeUpdateTaskStatusEndpoint(svc service.TaskService) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (interface{}, error) {
+		req := request.(UpdateTaskStatusRequest)
+		task, err := svc.UpdateTaskStatus(req.ID, req.Status)
+		if err != nil {
+			return nil, err
+		}
+		return task, nil
+	}
+}
+
 func MakeDeleteTaskEndpoint(svc service.TaskService) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
 		req := request.(GetTaskRequest)
@@ -77,8 +93,9 @@ type Endpoints struct {
 	CreateTaskEndpoint   endpoint.Endpoint
 	GetOneTaskEndpoint   endpoint.Endpoint
 	GetManyTasksEndpoint endpoint.Endpoint
-	UpdateTaskEndpoint   endpoint.Endpoint
-	DeleteTaskEndpoint   endpoint.Endpoint
+	UpdateTaskEndpoint       endpoint.Endpoint
+	UpdateTaskStatusEndpoint endpoint.Endpoint
+	DeleteTaskEndpoint       endpoint.Endpoint
 }
 
 func MakeServerEndpoints(s service.TaskService) Endpoints {
@@ -86,7 +103,8 @@ func MakeServerEndpoints(s service.TaskService) Endpoints {
 		CreateTaskEndpoint:   MakeCreateTaskEndpoint(s),
 		GetOneTaskEndpoint:   MakeGetOneTaskEndpoint(s),
 		GetManyTasksEndpoint: MakeGetManyTasksEndpoint(s),
-		UpdateTaskEndpoint:   MakeUpdateTaskEndpoint(s),
-		DeleteTaskEndpoint:   MakeDeleteTaskEndpoint(s),
+		UpdateTaskEndpoint:       MakeUpdateTaskEndpoint(s),
+		UpdateTaskStatusEndpoint: MakeUpdateTaskStatusEndpoint(s),
+		DeleteTaskEndpoint:       MakeDeleteTaskEndpoint(s),
 	}
 }
